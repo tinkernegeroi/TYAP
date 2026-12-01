@@ -16,7 +16,10 @@ for number, (left, _) in enumerate(PRODUCTIONS):
 
 
 def edge_sets(reverse=False):
-    """First or last terminal for this grammar, whose rules are all nonempty."""
+    """Вычисляет множества ПЕРВ для грамматики с непустыми правыми частями.
+
+    При reverse=True вычисляет множества ПОСЛЕДНИЕ.
+    """
     edges = {symbol: {symbol} for symbol in TERMINALS}
     edges.update({name: set() for name in NONTERMINALS})
     while True:
@@ -28,6 +31,7 @@ def edge_sets(reverse=False):
 
 
 def following_sets(first):
+    """Вычисляет множество СЛЕД для каждого нетерминала и добавляет EOF после Start."""
     follow = {name: set() for name in NONTERMINALS}
     follow["Start"].add("EOF")
     while True:
@@ -42,6 +46,7 @@ def following_sets(first):
 
 
 def terminal_after(first, last):
+    """Для каждого терминала определяет, какие токены могут следовать сразу за ним."""
     after = {terminal: set() for terminal in TERMINALS}
     for _, right in PRODUCTIONS:
         for left, following in zip(right, right[1:]):
@@ -53,6 +58,7 @@ def terminal_after(first, last):
 
 
 def closure(items):
+    """Дополняет набор ситуаций LR(0) правилами нетерминалов, стоящих сразу после точки."""
     seen = set(items)
     pending = deque(seen)
     while pending:
@@ -68,6 +74,7 @@ def closure(items):
 
 
 def build():
+    """Строит состояния SLR-автомата и заполняет таблицы действий ACTION и переходов GOTO."""
     first = edge_sets()
     follow = following_sets(first)
     states = [closure([(0, 0)])]
@@ -76,6 +83,7 @@ def build():
     goto = []
 
     def put(row, symbol, value):
+        """Записывает действие, сохраняя оба варианта при конфликте для бинарной операции."""
         if symbol in row and row[symbol] != value:
             previous = row[symbol]
             # G → G J G оставляем как в исходной грамматике.
@@ -114,6 +122,7 @@ def build():
 
 
 def write_outputs():
+    """Сохраняет таблицы разбора в JSON и формирует отчёт Markdown с их расчётом."""
     action, goto, states, first, follow = build()
     folder = Path(__file__).resolve().parents[2] / "docs"
     data = {
@@ -145,6 +154,7 @@ def write_outputs():
         rows.append(f"| {number} | {a} | {g} |")
 
     def symbols(values):
+        """Форматирует множество для отчёта, обозначая пустое множество символом ∅."""
         return "{" + ", ".join(f"`{x}`" for x in sorted(values)) + "}" if values else "∅"
 
     rows += ["", "## Нумерация правил", "", "```text"]

@@ -79,11 +79,15 @@ static bool read_bit(const char *name, const char *error) {
 
 
 def variable(node: Node) -> str:
+    """Добавляет к имени переменной префикс v_, чтобы избежать совпадения с ключевыми словами C."""
     return 'v_' + node.token.lexeme
 
 
 def expression(root: Node, lines: list[str], indent: str) -> str:
-    """Разбивает глубокие выражения на подвыражения в пределах лимитов C."""
+    """Переводит логическое выражение из AST в C.
+
+    Выносит глубокие подвыражения во временные переменные с учётом лимитов C.
+    """
     pending = [(root, False)]
     values: list[tuple[str, int]] = []
     while pending:
@@ -114,12 +118,14 @@ def expression(root: Node, lines: list[str], indent: str) -> str:
 
 
 def assignment(node: Node, lines: list[str], indent: str) -> None:
+    """Переводит правую часть выражения и добавляет строку присваивания на C."""
     target, rhs = node.children
     value = expression(rhs, lines, indent)
     lines.append(f'{indent}{variable(target)} = {value};')
 
 
 def repeat(node: Node, lines: list[str]) -> None:
+    """Генерирует цикл с проверкой UNTIL после тела и обнаружением повторяющегося состояния."""
     body, condition = node.children
     targets = list(dict.fromkeys(variable(stmt.children[0]) for stmt in body.children))
     # Алгоритм Брента: сравниваем состояния с одной сохранённой точкой.
@@ -144,6 +150,7 @@ def repeat(node: Node, lines: list[str]) -> None:
 
 
 def generate_c(program: Node) -> str:
+    """Проверяет AST и собирает полный исходник C11 с нужными функциями ввода и диагностики."""
     validate(program)
     block, declaration = program.children
     statements = {stmt.symbol for stmt in block.children}

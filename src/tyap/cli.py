@@ -15,11 +15,13 @@ DEMO = Path(__file__).resolve().parents[1] / 'examples/valid/program.tyap'
 
 
 def print_trace(step: TraceStep) -> None:
+    """Печатает один шаг разбора со стеками, текущей лексемой и выбранным действием."""
     print(f'{step.position:>4} | {" ".join(map(str, step.states))} | '
           f'{" ".join(step.symbols)} | {step.lookahead.lexeme or "EOF"} | {step.action}')
 
 
 def read_console_source() -> str | None:
+    """Читает программу до отдельной точки. Пустая первая строка выбирает пример."""
     print('Введите программу. Завершите ввод точкой на отдельной строке.\n'
           'Чтобы запустить пример, нажмите Enter в первой строке.', flush=True)
     lines = []
@@ -33,6 +35,7 @@ def read_console_source() -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Читает параметры и исходник, запускает нужные этапы и возвращает код завершения."""
     arguments = argparse.ArgumentParser(
         description='TYAP — компилятор языка варианта 10', add_help=False,
         epilog='Запуск без аргументов включает --console. Если указаны только флаги обработки, '

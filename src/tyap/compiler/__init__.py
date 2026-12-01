@@ -14,6 +14,7 @@ class CompilationError(Exception):
 
 
 def _msvc_environment() -> dict[str, str] | None:
+    """Находит Visual Studio и получает переменные среды для запуска компилятора MSVC."""
     installer = Path(os.environ.get('ProgramFiles(x86)', '')) / 'Microsoft Visual Studio/Installer'
     locator = installer / 'vswhere.exe'
     if not locator.is_file():
@@ -38,6 +39,7 @@ def _msvc_environment() -> dict[str, str] | None:
 
 
 def _build(source: Path, binary: Path) -> None:
+    """Выбирает доступный компилятор C, собирает исполняемый файл и сообщает об ошибках."""
     env = None
     compiler = shutil.which('gcc') or shutil.which('clang') or shutil.which('cl')
     if not compiler and os.name == 'nt':
@@ -58,7 +60,7 @@ def _build(source: Path, binary: Path) -> None:
 
 
 def compile_program(program: Node, output: Path) -> Path:
-    """Сохраняет .c или собирает бинарный файл и публикует результат после успеха."""
+    """Сохраняет C11 или собирает .exe и заменяет выходной файл после успеха."""
     code = generate_c(program)
     output = output.absolute()
     with TemporaryDirectory(dir=output.parent) as staging:

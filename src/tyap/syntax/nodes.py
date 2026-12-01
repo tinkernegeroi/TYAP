@@ -3,7 +3,7 @@ from .tree import Node
 
 
 def _list_items(node: Node, tail_index: int):
-    """Разворачивает праворекурсивный список C, D или P по порядку."""
+    """Возвращает элементы праворекурсивного списка C, D или P в исходном порядке."""
     while True:
         yield node.children[0]
         if len(node.children) == 1:
@@ -12,6 +12,7 @@ def _list_items(node: Node, tail_index: int):
 
 
 def _ast_parts(node: Node) -> tuple[str, tuple[Node, ...]]:
+    """Определяет имя узла AST и выбирает дочерние узлы из очередной конструкции грамматики."""
     children = node.children
     match node.symbol:
         case 'I':
@@ -40,7 +41,10 @@ def _ast_parts(node: Node) -> tuple[str, tuple[Node, ...]]:
 
 
 def build_ast(tree: Node) -> Node:
-    """Удаляет служебные нетерминалы и разделители, сохраняя структуру команд."""
+    """Преобразует дерево разбора в AST, сохраняя структуру команд и координаты токенов.
+
+    Удаляет служебные нетерминалы и разделители.
+    """
     result: list[Node] = []
     pending: list[Node | tuple[str, int]] = [tree]
     while pending:

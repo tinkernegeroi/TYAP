@@ -8,7 +8,10 @@ from tyap.syntax.tree import Node
 
 
 def evaluate(expression: Node, variables: dict[str, bool]) -> bool:
-    """Вычисляет операнды слева направо без рекурсии по глубине выражения."""
+    """Вычисляет логическое выражение по AST и словарю значений переменных.
+
+    Обходит операнды слева направо без рекурсии.
+    """
     pending: list[Node | str] = [expression]
     values: list[bool] = []
     while pending:
@@ -40,12 +43,14 @@ def evaluate(expression: Node, variables: dict[str, bool]) -> bool:
 
 class Interpreter:
     def __init__(self, input_stream: TextIO, output_stream: TextIO, *, prompts: TextIO | None = None):
+        """Сохраняет потоки ввода и вывода и создаёт буфер значений для команды READ."""
         self.input = input_stream
         self.output = output_stream
         self.prompts = prompts
         self.buffer: deque[str] = deque()
 
     def run(self, program: Node) -> None:
+        """Проверяет AST и по порядку выполняет команды, используя общий словарь переменных."""
         validate(program)
         variables: dict[str, bool] = {}
         block, _ = program.children
@@ -66,10 +71,12 @@ class Interpreter:
 
     @staticmethod
     def _assign(statement: Node, variables: dict[str, bool]) -> None:
+        """Вычисляет правую часть присваивания и сохраняет результат в целевой переменной."""
         target, expression = statement.children
         variables[target.token.lexeme] = evaluate(expression, variables)
 
     def _read(self, identifier: Node) -> bool:
+        """Берёт следующее значение из ввода и преобразует 0 или 1 в логическое значение."""
         token = identifier.token
         while not self.buffer:
             if self.prompts is not None:
@@ -84,6 +91,8 @@ class Interpreter:
         return value == '1'
 
     def _repeat(self, statement: Node, variables: dict[str, bool]) -> None:
+        """Повторяет тело до истинного UNTIL и сообщает об ошибке при повторе состояния переменных.
+        """
         body, condition = statement.children
         # Только цели присваиваний могут изменяться между итерациями.
         targets = tuple(dict.fromkeys(s.children[0].token.lexeme for s in body.children))

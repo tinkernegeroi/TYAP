@@ -49,10 +49,12 @@ SYMBOLS = {
 
 
 def is_letter(char: str) -> bool:
+    """Проверяет, является ли символ латинской буквой в любом регистре."""
     return "A" <= char <= "Z" or "a" <= char <= "z"
 
 
 def is_word_char(char: str) -> bool:
+    """Проверяет, входит ли символ в слово, которое лексер прочитает целиком."""
     return char.isalnum() or char == "_"
 
 
@@ -66,8 +68,10 @@ class Token:
 
     @property
     def code(self) -> int:
+        """Возвращает числовой код вида токена."""
         return int(self.kind)
 
     @property
     def pair(self) -> tuple[int, int | None]:
+        """Возвращает код вида токена и индекс лексемы в таблице символов."""
         return self.code, self.symbol_index

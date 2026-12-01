@@ -4,6 +4,7 @@ from tyap.syntax.tree import Node
 
 
 def validate(program: Node) -> None:
+    """Проверяет объявления переменных и наличие присваивания или READ перед чтением."""
     block, declaration = program.children
     declared: set[str] = set()
     initialized: set[str] = set()
@@ -15,6 +16,7 @@ def validate(program: Node) -> None:
         declared.add(token.lexeme)
 
     def check_name(identifier: Node, *, writing: bool) -> None:
+        """Проверяет объявление имени, отмечает запись и проверяет инициализацию при чтении."""
         token = identifier.token
         name = token.lexeme
         if name not in declared:
@@ -25,6 +27,7 @@ def validate(program: Node) -> None:
             raise SemanticError(token, f'Переменной {name!r} ещё не присвоено значение')
 
     def check_expression(expression: Node) -> None:
+        """Обходит выражение и проверяет, что все используемые переменные готовы к чтению."""
         pending = [expression]
         while pending:
             node = pending.pop()
@@ -34,6 +37,7 @@ def validate(program: Node) -> None:
                 pending.extend(reversed(node.children))
 
     def check_block(block: Node) -> None:
+        """Проверяет команды по порядку, учитывая изменения после присваиваний и READ."""
         for statement in block.children:
             match statement.symbol:
                 case 'READ' | 'WRITE':

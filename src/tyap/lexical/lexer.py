@@ -5,6 +5,7 @@ from .models import LexerResult, LexicalError
 
 class Lexer:
     def __init__(self, source: str):
+        """Приводит переводы строк к LF и задаёт начальные координаты сканирования."""
         self.source = source.replace("\r\n", "\n").replace("\r", "\n")
         self.position = 0
         self.line = 1
@@ -12,6 +13,7 @@ class Lexer:
         self.result = LexerResult()
 
     def _advance(self) -> None:
+        """Сдвигает позицию на один символ и обновляет номер строки и столбца."""
         char = self.source[self.position]
         self.position += 1
         if char == "\n":
@@ -21,10 +23,12 @@ class Lexer:
             self.column += 1
 
     def _error(self, lexeme: str, line: int, column: int, message: str) -> None:
+        """Записывает лексическую ошибку и добавляет токен INVALID с координатами лексемы."""
         self.result.errors.append(LexicalError(lexeme, line, column, message))
         self.result.tokens.append(Token(TokenType.INVALID, lexeme, line, column))
 
     def _scan_word(self) -> None:
+        """Читает целое слово и распознаёт ключевое слово, константу или идентификатор."""
         start = self.position
         line, column = self.line, self.column
         while self.position < len(self.source):
@@ -51,6 +55,7 @@ class Lexer:
         self.result.tokens.append(token)
 
     def scan(self) -> LexerResult:
+        """Сканирует исходник с начала и возвращает токены с EOF, таблицы символов и ошибки."""
         self.position, self.line, self.column = 0, 1, 1
         self.result = LexerResult()
         while self.position < len(self.source):

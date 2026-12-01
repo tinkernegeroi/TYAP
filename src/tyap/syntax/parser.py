@@ -13,6 +13,7 @@ TERMINALS[TokenType.IDENTIFIER] = 'ID'
 
 
 def terminal(token: Token) -> str:
+    """Преобразует токен в обозначение терминала, которое использует таблица разбора."""
     if token.kind == TokenType.CONSTANT:
         return token.lexeme
     return TERMINALS.get(token.kind, token.kind.name)
@@ -29,15 +30,16 @@ class TraceStep:
 
 class Parser:
     def __init__(self):
+        """Строит и сохраняет таблицы ACTION и GOTO для синтаксического анализа."""
         self.action, self.goto, *_ = build()
 
     def parse(
         self, tokens: Sequence[Token], trace: Callable[[TraceStep], None] | None = None
     ) -> Node:
-        """Принимает полный поток без INVALID, с единственным EOF в конце.
+        """Разбирает поток токенов по таблицам автомата и возвращает дерево разбора.
 
-        При первой ошибке выбрасывает ParseError. Исправление входа и
-        восстановление после ошибки намеренно не выполняются.
+        На входе ожидается полный поток с одним EOF в конце. Токены INVALID недопустимы.
+        При первой синтаксической ошибке выбрасывает ParseError.
         """
         if not tokens or tokens[-1].kind != TokenType.EOF:
             raise ValueError('Поток должен завершаться EOF')
@@ -70,11 +72,13 @@ class Parser:
 
     @staticmethod
     def _choose_action(actions: str, operator: Node, lookahead: str) -> str:
+        """Выбирает перенос или свёртку по приоритетам операции на стеке и входной операции."""
         reduce, shift = actions.split('/')
         previous = operator.children[0].symbol
         return shift if BINARY_PRIORITY[lookahead] > BINARY_PRIORITY[previous] else reduce
 
     def _reduce(self, number: int, states: list[int], nodes: list[Node]) -> None:
+        """Заменяет на стеке правую часть правила одним узлом и переходит по таблице GOTO."""
         left, right = PRODUCTIONS[number]
         size = len(right)
         children = tuple(nodes[-size:])
