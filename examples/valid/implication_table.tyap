@@ -1,0 +1,8 @@
+BEGIN
+    VAR FF, FT, TF, TT:LOGICAL;
+    FF = 0 IMP 0;
+    FT = 0 IMP 1;
+    TF = 1 IMP 0;
+    TT = 1 IMP 1;
+    WRITE(FF, FT, TF, TT);
+END

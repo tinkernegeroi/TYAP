@@ -1,0 +1,6 @@
+BEGIN
+    VAR A, B, Different:LOGICAL;
+    READ(A, B);
+    Different = (A OR B) AND (NOT (A AND B));
+    WRITE(Different);
+END

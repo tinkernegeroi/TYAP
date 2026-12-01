@@ -1,0 +1,4 @@
+BEGIN
+    VAR Flag1:LOGICAL;
+    Flag1 = 0;
+END

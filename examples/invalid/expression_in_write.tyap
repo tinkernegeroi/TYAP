@@ -1,0 +1,5 @@
+BEGIN
+    VAR Flag:LOGICAL;
+    Flag = 1;
+    WRITE(Flag AND 0);
+END

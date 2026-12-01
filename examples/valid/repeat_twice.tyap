@@ -1,0 +1,9 @@
+BEGIN
+    VAR Bit, Done:LOGICAL;
+    Bit = 0;
+    REPEAT
+        Done = Bit;
+        Bit = NOT Bit;
+    UNTIL Done;
+    WRITE(Bit, Done);
+END

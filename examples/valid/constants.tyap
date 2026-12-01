@@ -1,0 +1,6 @@
+BEGIN
+    VAR Zero, One:LOGICAL;
+    Zero = 0;
+    One = 1;
+    WRITE(Zero, One);
+END

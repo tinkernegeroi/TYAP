@@ -1,0 +1,6 @@
+BEGIN
+    VAR Grouped, Plain:LOGICAL;
+    Grouped = (1 OR 0) AND 0;
+    Plain = 1 OR 0 AND 0;
+    WRITE(Grouped, Plain);
+END

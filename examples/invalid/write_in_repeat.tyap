@@ -1,0 +1,7 @@
+BEGIN
+    VAR Flag:LOGICAL;
+    Flag = 1;
+    REPEAT
+        WRITE(Flag);
+    UNTIL Flag;
+END

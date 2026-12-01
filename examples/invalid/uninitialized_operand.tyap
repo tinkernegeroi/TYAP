@@ -1,0 +1,4 @@
+BEGIN
+    VAR Left, Right:LOGICAL;
+    Right = Left AND 1;
+END

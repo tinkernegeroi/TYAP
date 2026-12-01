@@ -1,0 +1,8 @@
+BEGIN
+    VAR Left, Right, Saved:LOGICAL;
+    READ(Left, Right);
+    Saved = Left;
+    Left = Right;
+    Right = Saved;
+    WRITE(Left, Right);
+END

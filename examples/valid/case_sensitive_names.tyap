@@ -1,0 +1,7 @@
+BEGIN
+    VAR Flag, flag, READout:LOGICAL;
+    Flag = 1;
+    flag = 0;
+    READout = Flag AND flag;
+    WRITE(Flag, flag, READout);
+END
