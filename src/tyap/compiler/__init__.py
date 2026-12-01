@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from tyap.syntax.tree import Node
 from .codegen import generate_c
@@ -68,5 +68,13 @@ def compile_program(program: Node, output: Path) -> Path:
         if output.suffix.lower() != '.c':
             result = Path(staging) / 'program.exe'
             _build(source, result)
-        result.replace(output)
+        # A file created beside the output inherits its directory's Windows ACL.
+        # Moving the build result directly would keep the private staging ACL.
+        with NamedTemporaryFile(dir=output.parent, delete=False) as handle:
+            publication = Path(handle.name)
+        try:
+            shutil.copy(result, publication)
+            publication.replace(output)
+        finally:
+            publication.unlink(missing_ok=True)
     return output

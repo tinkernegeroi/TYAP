@@ -3,6 +3,52 @@ from tyap.semantic import validate
 from tyap.syntax.tree import Node
 
 
+EXIT_PAUSE = r'''
+#ifdef _WIN32
+#include <conio.h>
+#include <windows.h>
+
+static void pause_before_exit(void) {
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode;
+    if (!GetConsoleMode(input, &mode) || !GetConsoleMode(output, &mode))
+        return;
+
+    fflush(stdout);
+    static const wchar_t prompt[] = L"Нажмите любую клавишу для выхода...\r\n";
+    WriteConsoleW(output, prompt, (DWORD)(sizeof prompt / sizeof prompt[0] - 1), NULL, NULL);
+    int key = _getwch();
+    if (key == 0 || key == 0xe0)
+        _getwch();
+}
+#endif
+'''
+
+
+RUNTIME_ERROR = r'''
+static void report_error(const char *message) {
+    bool printed = false;
+#ifdef _WIN32
+    HANDLE output = GetStdHandle(STD_ERROR_HANDLE);
+    DWORD mode;
+    if (GetConsoleMode(output, &mode)) {
+        int length = MultiByteToWideChar(CP_UTF8, 0, message, -1, NULL, 0);
+        wchar_t *wide = length > 0 ? malloc((size_t)length * sizeof *wide) : NULL;
+        if (wide != NULL) {
+            if (MultiByteToWideChar(CP_UTF8, 0, message, -1, wide, length))
+                printed = WriteConsoleW(output, wide, (DWORD)(length - 1), NULL, NULL);
+            free(wide);
+        }
+    }
+#endif
+    if (!printed)
+        fputs(message, stderr);
+    fputc('\n', stderr);
+}
+'''
+
+
 READ_FUNCTION = r'''
 #ifdef _WIN32
 #include <io.h>
@@ -12,7 +58,7 @@ READ_FUNCTION = r'''
 #define input_is_terminal() isatty(STDIN_FILENO)
 #endif
 
-static bool read_bit(const char *name, int line, int column) {
+static bool read_bit(const char *name, const char *error) {
     int c;
     if (input_is_terminal()) {
         fprintf(stderr, "%s (0/1): ", name);
@@ -26,7 +72,7 @@ static bool read_bit(const char *name, int line, int column) {
         if (next == EOF || isspace(next))
             return c == '1';
     }
-    fprintf(stderr, "Строка %d, столбец %d: для %s ожидалось 0 или 1.\n", line, column, name);
+    report_error(error);
     exit(1);
 }
 '''
@@ -87,8 +133,8 @@ def repeat(node: Node, lines: list[str]) -> None:
     lines.extend([f'            if ({test}) break;',
                   '            bool state[] = {' + ', '.join(targets) + '};',
                   '            if (period && memcmp(checkpoint, state, sizeof state) == 0) {',
-                  f'                fputs("Строка {token.line}, столбец {token.column}: '
-                  r'цикл REPEAT повторяет состояние при ложном UNTIL.\n", stderr);',
+                  f'                report_error("Строка {token.line}, столбец {token.column}: '
+                  'цикл REPEAT повторяет состояние при ложном UNTIL.");',
                   '                return 1;', '            }',
                   '            if (period == 0 || period == limit) {',
                   '                memcpy(checkpoint, state, sizeof state);',
@@ -100,12 +146,19 @@ def repeat(node: Node, lines: list[str]) -> None:
 def generate_c(program: Node) -> str:
     validate(program)
     block, declaration = program.children
-    lines = ['#include <stdbool.h>', '#include <stdio.h>']
-    if any(stmt.symbol == 'REPEAT' for stmt in block.children):
+    statements = {stmt.symbol for stmt in block.children}
+    lines = ['#include <stdbool.h>', '#include <stdio.h>', '#include <stdlib.h>']
+    if 'REPEAT' in statements:
         lines.extend(['#include <stdint.h>', '#include <string.h>'])
-    if any(stmt.symbol == 'READ' for stmt in block.children):
-        lines.extend(['#include <ctype.h>', '#include <stdlib.h>', READ_FUNCTION.strip('\n')])
-    lines.extend(['', 'int main(void) {'])
+    if 'READ' in statements:
+        lines.append('#include <ctype.h>')
+    lines.append(EXIT_PAUSE.strip('\n'))
+    if statements.intersection({'READ', 'REPEAT'}):
+        lines.append(RUNTIME_ERROR.strip('\n'))
+    if 'READ' in statements:
+        lines.append(READ_FUNCTION.strip('\n'))
+    lines.extend(['', 'int main(void) {', '#ifdef _WIN32',
+                  '    atexit(pause_before_exit);', '#endif'])
     for identifier in declaration.children:
         lines.append(f'    bool {variable(identifier)};')
     for stmt in block.children:
@@ -115,8 +168,9 @@ def generate_c(program: Node) -> str:
             case 'READ':
                 for identifier in stmt.children:
                     t = identifier.token
-                    lines.append(f'    {variable(identifier)} = read_bit("{t.lexeme}", '
-                                 f'{t.line}, {t.column});')
+                    error = (f'Строка {t.line}, столбец {t.column}: '
+                             f'для {t.lexeme} ожидалось 0 или 1.')
+                    lines.append(f'    {variable(identifier)} = read_bit("{t.lexeme}", "{error}");')
             case 'WRITE':
                 for index, identifier in enumerate(stmt.children):
                     suffix = r'\n' if index == len(stmt.children) - 1 else ' '
