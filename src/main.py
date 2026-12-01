@@ -1,5 +1,5 @@
 """Точка запуска для PyCharm."""
-from tyap.cli import main
+from tyap import main
 
 if __name__ == '__main__':
     raise SystemExit(main())
